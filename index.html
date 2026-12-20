@@ -85,7 +85,7 @@ h1{font-size:clamp(30px,8vw,48px);line-height:1.1;margin:4px 0 8px;color:#ffdf8c
 const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=0,H=0,dpr=1, state='start', last=0, elapsed=0, score=0,hits=0,shots=0,best=0;
-let envelopes=[],particles=[],floaters=[],decor=[],aim={x:0,y:0,active:false}, difficulty='normal';
+let envelopes=[],particles=[],floaters=[],decor=[],recentShots=[],aim={x:0,y:0,active:false}, difficulty='normal';
 let soundOn=true,audio=null, spawnClock=0, shotCooldown=0, shake=0;
 const MAX_SCORE=1000, GAME_SECONDS=60;
 const rand=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
