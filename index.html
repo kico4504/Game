@@ -1,1 +1,264 @@
-
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#24132f">
+<title>紅包大作戰</title>
+<style>
+:root{--gold:#ffd978;--cream:#fff2ce;--ink:#24132f;--red:#d93648}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#170e22;color:#fff;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;touch-action:none}
+body{display:flex;align-items:center;justify-content:center}
+#game{position:relative;width:100vw;height:100dvh;max-width:900px;max-height:1100px;overflow:hidden;background:#24132f}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;inset:env(safe-area-inset-top) 0 auto 0;padding:14px 16px 0;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.pill{background:#2e1b3d;border:2px solid #76533e;border-radius:14px;padding:8px 12px;box-shadow:0 4px 0 #160d20;min-width:92px}
+.pill small{display:block;color:#e8c98b;font-size:11px;letter-spacing:.08em}
+.pill strong{display:block;font-size:22px;line-height:1.2;color:#fff3d0;font-variant-numeric:tabular-nums}
+.pill.score strong{color:var(--gold)}
+.top-actions{position:absolute;right:14px;top:82px;display:flex;gap:8px}
+.iconbtn{border:2px solid #76533e;background:#2e1b3d;color:#fff2ce;border-radius:12px;padding:8px 10px;font-size:12px}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(180deg,rgba(20,10,29,.35),rgba(20,10,29,.82));}
+.panel{width:min(100%,420px);background:#321d3e;border:3px solid #a87949;border-radius:22px;padding:24px 20px;text-align:center;box-shadow:0 10px 0 #160d20,0 0 35px #0007}
+h1{font-size:clamp(30px,8vw,48px);line-height:1.1;margin:4px 0 8px;color:#ffdf8c;text-shadow:3px 3px 0 #8b3c37}
+.subtitle{color:#f5dfb6;font-size:14px;line-height:1.65;margin:0 auto 18px}
+.big{font-size:clamp(42px,12vw,64px);font-weight:900;color:#ffdf8c;text-shadow:3px 4px 0 #8b3c37;font-variant-numeric:tabular-nums}
+.primary{width:100%;border:0;border-radius:14px;padding:15px 18px;background:linear-gradient(#ffe39a,#f3b94e);color:#4b2630;font-weight:900;font-size:18px;box-shadow:0 5px 0 #a35a35;margin-top:12px}
+.secondary{border:1px solid #a87949;background:#412849;color:#fff0cc;border-radius:12px;padding:11px 14px;font-weight:700;margin-top:10px}
+.rules{font-size:12px;color:#e9d5b8;line-height:1.8;margin-top:14px}
+.hidden{display:none!important}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+.stat{background:#24152f;border:1px solid #65465a;border-radius:12px;padding:10px}
+.stat small{display:block;color:#d8bd98;font-size:11px}
+.stat b{font-size:20px;color:#fff0ca}
+#toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-size:28px;font-weight:1000;color:#ffe18b;text-shadow:2px 3px 0 #8b3c37;pointer-events:none;white-space:nowrap;opacity:0}
+#toast.show{animation:pop .75s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}25%{opacity:1;transform:translate(-50%,-55%) scale(1.2)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-100%) scale(.9)}}
+.hint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;text-align:center;color:#f6ddb5;font-size:12px;text-shadow:0 2px 3px #170e22;pointer-events:none}
+@media (min-width:650px){#game{border-left:1px solid #61445b;border-right:1px solid #61445b}.hud{padding-left:22px;padding-right:22px}}
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="c"></canvas>
+  <div class="hud">
+    <div class="pill"><small>剩餘時間</small><strong id="time">60</strong></div>
+    <div class="pill score"><small>紅包累積</small><strong id="score">$0</strong></div>
+    <div class="pill"><small>射中數量</small><strong id="hits">0</strong></div>
+  </div>
+  <div class="top-actions"><button class="iconbtn" id="sound">♫ 音效開</button></div>
+  <div id="toast"></div>
+  <div class="hint" id="hint">滑動瞄準・放開射擊　｜　點一下也可以直接射擊</div>
+  <div class="overlay" id="start">
+    <div class="panel">
+      <div style="font-size:42px">🧧 ✦ 🧧</div>
+      <h1>紅包大作戰</h1>
+      <p class="subtitle">60 秒紅包射擊挑戰！<br>瞄準飛舞的紅包，看看今天能收穫多少好運。</p>
+      <div style="display:flex;justify-content:center;gap:14px;margin:12px 0;color:#ffdf8c;font-weight:800">
+        <span>✦ 隨機紅包</span><span>✦ 特效驚喜</span><span>✦ 最高 $1,000</span>
+      </div>
+      <button class="primary" id="startBtn">開始遊戲</button>
+      <div class="rules">手指滑動瞄準，放開即可射擊；點擊紅包也能直接射中。<br>普通紅包最多，金色與幸運紅包比較稀有。</div>
+    </div>
+  </div>
+  <div class="overlay hidden" id="result">
+    <div class="panel">
+      <div style="font-size:38px">🎉 🧧 🎉</div>
+      <h1 id="resultTitle">挑戰完成！</h1>
+      <p class="subtitle">今天的好運都被你射中了！</p>
+      <div class="big" id="finalScore">$0</div>
+      <div class="result-grid">
+        <div class="stat"><small>射中紅包</small><b id="rHits">0 包</b></div>
+        <div class="stat"><small>射擊次數</small><b id="rShots">0 次</b></div>
+        <div class="stat"><small>命中率</small><b id="rRate">0%</b></div>
+        <div class="stat"><small>最高單包</small><b id="rBest">$0</b></div>
+      </div>
+      <button class="primary" id="againBtn">再玩一次</button>
+      <button class="secondary" id="homeBtn">回到開始畫面</button>
+    </div>
+  </div>
+</div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,dpr=1, state='start', last=0, elapsed=0, score=0,hits=0,shots=0,best=0;
+let envelopes=[],particles=[],floaters=[],decor=[],aim={x:0,y:0,active:false}, difficulty='normal';
+let soundOn=true,audio=null, spawnClock=0, shotCooldown=0, shake=0;
+const MAX_SCORE=1000, GAME_SECONDS=60;
+const rand=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
+function resize(){
+ const r=canvas.getBoundingClientRect(); dpr=Math.min(devicePixelRatio||1,2);
+ W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+ if(!aim.active){aim.x=W*.5;aim.y=H*.55}
+}
+window.addEventListener('resize',resize);resize();
+function beep(freq=500,dur=.07,type='square',vol=.035){
+ if(!soundOn)return;
+ try{audio ||= new (window.AudioContext||window.webkitAudioContext)(); if(audio.state==='suspended')audio.resume();
+ const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+dur);
+ }catch(e){}
+}
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ 音效開':'♫ 音效關';if(soundOn)beep(650)};
+function makeDecor(){
+ decor=[];for(let i=0;i<34;i++)decor.push({x:rand(0,W),y:rand(0,H),r:rand(1,3),a:rand(.15,.65),p:rand(0,6.28)});
+}
+function spawn(){
+ const roll=Math.random();let type='normal';
+ if(roll<.01)type='lucky';else if(roll<.07)type='gold';else if(roll<.25)type='silver';
+ const sizeBase=type==='normal'?rand(28,39):type==='silver'?rand(31,42):type==='gold'?rand(35,46):rand(39,50);
+ const fromLeft=Math.random()<.5, depth=rand(.82,1.18);
+ const x=fromLeft?rand(-30,W*.12):rand(W*.88,W+30);
+ const y=rand(H*.18,H*.76);
+ const speedFactor=difficulty==='easy'?.75:difficulty==='hard'?1.22:1;
+ envelopes.push({x,y,vx:(fromLeft?1:-1)*rand(38,95)*speedFactor,vy:rand(-24,24),base:sizeBase*depth,size:sizeBase*depth,phase:rand(0,6.28),spin:rand(-1.4,1.4),rot:rand(-.18,.18),type,life:rand(4.5,8),age:0,dead:false});
+}
+function reward(type){
+ let lo=1,hi=20;
+ if(type==='silver'){lo=21;hi=50}
+ if(type==='gold'){lo=51;hi=100}
+ if(type==='lucky'){lo=101;hi=200}
+ return Math.floor(rand(lo,hi+1));
+}
+function envelopeColor(type){
+ if(type==='silver')return ['#e9e8e5','#9ea8b5','#fff8df'];
+ if(type==='gold')return ['#ffd75e','#b97824','#fff0a6'];
+ if(type==='lucky')return ['#ffdf8a','#f6f0d4','#fff'];
+ return ['#e94750','#9d243d','#ffd978'];
+}
+function pixelEnvelope(x,y,s,type,rot=0){
+ const [main,shade,light]=envelopeColor(type);
+ ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+ // restrained pixel-art shadow and packet silhouette
+ const u=s/12;ctx.fillStyle='rgba(10,5,18,.35)';ctx.fillRect(-5*u+2*u, -6*u+3*u,10*u,12*u);
+ ctx.fillStyle=shade;ctx.fillRect(-6*u,-6*u,12*u,12*u);
+ ctx.fillStyle=main;ctx.fillRect(-5*u,-6*u,10*u,11*u);
+ ctx.fillStyle=light;ctx.fillRect(-4*u,-5*u,8*u,2*u);
+ ctx.fillStyle=shade;ctx.fillRect(-5*u,4*u,10*u,1*u);
+ ctx.fillStyle=main;ctx.beginPath();ctx.moveTo(-5*u,-5*u);ctx.lineTo(0,-1*u);ctx.lineTo(5*u,-5*u);ctx.lineTo(5*u,-4*u);ctx.lineTo(0,1*u);ctx.lineTo(-5*u,-4*u);ctx.closePath();ctx.fill();
+ ctx.fillStyle=light;ctx.fillRect(-1*u,-1*u,2*u,2*u);ctx.fillRect(-2*u,1*u,4*u,1*u);
+ ctx.fillStyle=type==='normal'?'#ffe39a':'#fff7d7';ctx.font=`bold ${3.4*u}px monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(type==='lucky'?'福':type==='gold'?'金':type==='silver'?'吉':'福',0,3*u);
+ ctx.restore();
+}
+function background(t){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#291735');g.addColorStop(.58,'#49213d');g.addColorStop(1,'#20142f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // distant lantern glow
+ for(let i=0;i<5;i++){let x=(i+.5)*W/5;let y=H*.18+Math.sin(t*.7+i)*7;ctx.fillStyle='rgba(255,190,89,.08)';ctx.beginPath();ctx.arc(x,y,30,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9e3b4a';ctx.fillRect(x-7,y-12,14,24);ctx.fillStyle='#ffd27a';ctx.fillRect(x-9,y-14,18,3);ctx.fillRect(x-9,y+12,18,3);ctx.fillRect(x-1,y+15,2,9)}
+ // floor bands
+ ctx.fillStyle='rgba(10,6,20,.22)';ctx.fillRect(0,H*.84,W,H*.16);
+ for(const d of decor){ctx.globalAlpha=d.a*(.65+.35*Math.sin(t*1.8+d.p));ctx.fillStyle='#ffe3a0';ctx.fillRect(d.x,d.y,d.r,d.r)}ctx.globalAlpha=1;
+ // faint festive cloud curves
+ ctx.strokeStyle='rgba(255,211,137,.12)';ctx.lineWidth=2;
+ for(let i=0;i<4;i++){let y=H*(.3+i*.13);ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(W*.25,y-20,W*.35,y+20,W*.55,y);ctx.bezierCurveTo(W*.75,y-20,W*.85,y+20,W,y);ctx.stroke()}
+}
+function drawPlayer(t){
+ const x=W*.5,y=H*.91;
+ // little arcade cannon/character silhouette in matching pixel style
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#25152f';ctx.fillRect(-29,2,58,15);
+ ctx.fillStyle='#e8b75c';ctx.fillRect(-23,-8,46,12);
+ ctx.fillStyle='#b63a4b';ctx.fillRect(-15,-23,30,20);
+ ctx.fillStyle='#ffd978';ctx.fillRect(-11,-28,22,7);
+ ctx.fillStyle='#fff0c5';ctx.fillRect(-5,-18,4,4);ctx.fillRect(5,-18,4,4);
+ ctx.fillStyle='#8b3146';ctx.fillRect(-5,-10,10,3);
+ ctx.fillStyle='#f4c66c';ctx.fillRect(-5,-38,10,18);
+ ctx.fillStyle='#fff0c5';ctx.fillRect(-3,-36,6,12);
+ ctx.restore();
+}
+function drawAim(){
+ if(state!=='playing')return;
+ const x=aim.x,y=aim.y;ctx.save();ctx.translate(x,y);ctx.strokeStyle='rgba(255,238,185,.95)';ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(-7,0);ctx.moveTo(7,0);ctx.lineTo(22,0);ctx.moveTo(0,-22);ctx.lineTo(0,-7);ctx.moveTo(0,7);ctx.lineTo(0,22);ctx.stroke();
+ ctx.fillStyle='#ffe08a';ctx.fillRect(-2,-2,4,4);ctx.restore();
+}
+function burst(x,y,type){
+ const n=type==='lucky'?34:type==='gold'?24:14;
+ for(let i=0;i<n;i++){const a=rand(0,Math.PI*2),v=rand(45,210);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.35,.85),max:.85,size:rand(2,6),color:pick(type==='lucky'?['#fff4b0','#ffdf78','#ff8d78','#fff']:type==='gold'?['#ffe17c','#fff2bd','#ffb347']:['#ffd978','#fff0c5','#e95b64'])})}
+}
+function addFloater(x,y,text){floaters.push({x,y,text,life:.85,vy:-65})}
+function shoot(x,y){
+ if(state!=='playing'||shotCooldown>0)return;
+ shotCooldown=.19;shots++;let target=null,bestD=Infinity;
+ for(const e of envelopes){if(e.dead)continue;const dx=e.x-x,dy=e.y-y,d=Math.hypot(dx,dy),r=e.size*.57+12;if(d<r&&d<bestD){bestD=d;target=e}}
+ recentShots.push(!!target);if(recentShots.length>10)recentShots.shift();
+ if(target){
+  target.dead=true;hits++;const raw=reward(target.type),actual=Math.min(raw,MAX_SCORE-score);score+=actual;best=Math.max(best,actual);
+  burst(target.x,target.y,target.type);addFloater(target.x,target.y,actual>0?`+$${actual}`:'滿額！');shake=target.type==='lucky'?5:2;
+  beep(target.type==='lucky'?950:target.type==='gold'?780:600,.09,'square',.045);
+  if(score>=MAX_SCORE)addFloater(W*.5,H*.35,'紅包滿額！');
+ }else{beep(210,.045,'square',.018)}
+ updateHud();
+}
+function updateHud(){$('score').textContent='$'+score.toLocaleString('en-US');$('hits').textContent=hits;$('time').textContent=Math.max(0,Math.ceil(GAME_SECONDS-elapsed))}
+function setDifficulty(){
+ // Recent 10 shots; difficulty only changes target movement/size, never reward odds.
+ if(recentShots.length<10)return;
+ const rate=recentShots.filter(Boolean).length/recentShots.length;
+ difficulty=rate<.3?'easy':rate>.65?'hard':'normal';
+}
+function update(dt,t){
+ if(state==='playing'){
+  elapsed+=dt;shotCooldown=Math.max(0,shotCooldown-dt);spawnClock-=dt;
+  setDifficulty();
+  const desired=difficulty==='easy'?7:difficulty==='hard'?11:9;
+  if(spawnClock<=0&&envelopes.filter(e=>!e.dead).length<desired){spawn();spawnClock=difficulty==='easy'?.48:difficulty==='hard'?.3:.38}
+  for(const e of envelopes){if(e.dead)continue;e.age+=dt;e.phase+=dt*2.3;e.x+=e.vx*dt;e.y+=e.vy*dt+Math.sin(e.phase)*12*dt;e.rot+=e.spin*dt*.25;
+   const scale=1+.13*Math.sin(e.phase*1.2);e.size=e.base*scale;
+   if(e.x<-90||e.x>W+90||e.age>e.life)e.dead=true;
+  }
+  if(elapsed>=GAME_SECONDS){elapsed=GAME_SECONDS;finish()}
+  updateHud();
+ }
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.08,dt);p.vy=p.vy*Math.pow(.08,dt)+30*dt;p.life-=dt}
+ particles=particles.filter(p=>p.life>0);
+ for(const f of floaters){f.y+=f.vy*dt;f.life-=dt}
+ floaters=floaters.filter(f=>f.life>0);
+ shake=Math.max(0,shake-dt*12);
+}
+function render(t){
+ ctx.save();if(shake)ctx.translate(rand(-shake,shake),rand(-shake,shake));
+ background(t);
+ // flying envelopes: depth sorting by size
+ for(const e of envelopes.filter(e=>!e.dead).sort((a,b)=>a.size-b.size)){
+  ctx.save();if(e.type==='gold'||e.type==='lucky'){ctx.shadowColor=e.type==='lucky'?'#fff0a0':'#ffd05c';ctx.shadowBlur=e.type==='lucky'?18:10}
+  pixelEnvelope(e.x,e.y,e.size,e.type,e.rot);ctx.restore();
+ }
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)}
+ ctx.globalAlpha=1;
+ for(const f of floaters){ctx.globalAlpha=Math.min(1,f.life*2);ctx.font='900 24px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#632d43';ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle='#ffe18b';ctx.fillText(f.text,f.x,f.y)}
+ ctx.globalAlpha=1;drawPlayer(t);drawAim();ctx.restore();
+}
+function loop(now){const t=now/1000,dt=Math.min(.033,(now-last)/1000||0);last=now;update(dt,t);render(t);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+function start(){
+ score=hits=shots=best=0;recentShots=[];elapsed=0;spawnClock=0;shotCooldown=0;envelopes=[];particles=[];floaters=[];difficulty='normal';state='playing';aim.active=true;aim.x=W/2;aim.y=H*.52;
+ $('start').classList.add('hidden');$('result').classList.add('hidden');$('hint').textContent='滑動瞄準・放開射擊　｜　點一下也可以直接射擊';
+ for(let i=0;i<6;i++){spawn();envelopes[i].x=rand(W*.12,W*.88);envelopes[i].vx=rand(-55,55)}
+ updateHud();beep(620,.08);setTimeout(()=>beep(820,.08),100);
+}
+function finish(){
+ if(state!=='playing')return;state='result';$('resultTitle').textContent=score>=MAX_SCORE?'紅包滿額啦！':'挑戰完成！';
+ $('finalScore').textContent='$'+score.toLocaleString('en-US');$('rHits').textContent=hits+' 包';$('rShots').textContent=shots+' 次';$('rRate').textContent=(shots?Math.round(hits/shots*100):0)+'%';$('rBest').textContent='$'+best;
+ $('result').classList.remove('hidden');$('hint').textContent='';beep(700,.12);setTimeout(()=>beep(920,.18),130);
+}
+$('startBtn').onclick=start;$('againBtn').onclick=start;$('homeBtn').onclick=()=>{$('result').classList.add('hidden');$('start').classList.remove('hidden');state='start';$('hint').textContent='準備好就開始挑戰吧！'};
+function pos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+let pointerDown=false,moved=false;
+canvas.addEventListener('pointerdown',e=>{
+ if(state!=='playing')return;e.preventDefault();pointerDown=true;moved=false;canvas.setPointerCapture?.(e.pointerId);const p=pos(e);aim.x=p.x;aim.y=p.y;aim.active=true;
+});
+canvas.addEventListener('pointermove',e=>{
+ if(state!=='playing')return;const p=pos(e);if(pointerDown){if(Math.hypot(p.x-aim.x,p.y-aim.y)>5)moved=true;aim.x=p.x;aim.y=p.y}else if(e.pointerType==='mouse'){aim.x=p.x;aim.y=p.y;aim.active=true}
+});
+canvas.addEventListener('pointerup',e=>{
+ if(state!=='playing'||!pointerDown)return;e.preventDefault();pointerDown=false;const p=pos(e);aim.x=p.x;aim.y=p.y;shoot(p.x,p.y);
+});
+canvas.addEventListener('pointercancel',()=>{pointerDown=false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+makeDecor();
+})();
+</script>
+</body>
+</html>
